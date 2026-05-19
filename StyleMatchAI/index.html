@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>StyleMatch AI</title>
+
+<!-- TensorFlow -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+
+<!-- Teachable Machine -->
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+<style>
+
+body{
+    font-family: Arial, sans-serif;
+    background: #f4f4f4;
+    text-align: center;
+    padding: 20px;
+}
+
+h1{
+    color: #222;
+}
+
+button{
+    padding: 12px 25px;
+    font-size: 18px;
+    border: none;
+    border-radius: 10px;
+    background: #222;
+    color: white;
+    cursor: pointer;
+    margin-bottom: 20px;
+}
+
+button:hover{
+    background: #444;
+}
+
+canvas{
+    border-radius: 20px;
+    border: 5px solid #222;
+    margin-top: 20px;
+}
+
+.box{
+    background: white;
+    width: 550px;
+    margin: auto;
+    margin-top: 20px;
+    padding: 20px;
+    border-radius: 20px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.2);
+}
+
+#label-container{
+    margin-top: 15px;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+#hasil{
+    margin-top: 20px;
+    font-size: 20px;
+    font-weight: bold;
+    line-height: 1.8;
+}
+
+.match{
+    color: green;
+}
+
+.nomatch{
+    color: red;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>StyleMatch AI</h1>
+
+<p>
+AI Deteksi Outfit Realtime Menggunakan Kamera Laptop
+</p>
+
+<button onclick="init()">
+Start AI Camera
+</button>
+
+<div id="webcam-container"></div>
+
+<div class="box">
+
+<h2>Hasil AI</h2>
+
+<div id="label-container"></div>
+
+<div id="hasil">
+Menunggu deteksi outfit...
+</div>
+
+</div>
+
+<script type="text/javascript">
+
+//
+// LINK MODEL TEACHABLE MACHINE
+//
+const URL =
+"https://teachablemachine.withgoogle.com/models/pKYHbODGv/";
+
+let model, webcam, labelContainer, maxPredictions;
+
+//
+// LOAD MODEL + CAMERA
+//
+async function init() {
+
+    const modelURL = URL + "model.json";
+    const metadataURL = URL + "metadata.json";
+
+    // LOAD MODEL
+    model = await tmImage.load(modelURL, metadataURL);
+
+    maxPredictions = model.getTotalClasses();
+
+    // WEBCAM
+    const flip = true;
+
+    webcam = new tmImage.Webcam(400, 400, flip);
+
+    await webcam.setup();
+
+    await webcam.play();
+
+    window.requestAnimationFrame(loop);
+
+    // TAMPILKAN CAMERA
+    document.getElementById("webcam-container")
+    .appendChild(webcam.canvas);
+
+    labelContainer =
+    document.getElementById("label-container");
+}
+
+//
+// LOOP CAMERA
+//
+async function loop() {
+
+    webcam.update();
+
+    await predict();
+
+    window.requestAnimationFrame(loop);
+}
+
+//
+// PREDICT AI
+//
+async function predict() {
+
+    // PREDICT DARI CAMERA
+    const prediction =
+    await model.predict(webcam.canvas);
+
+    // AMBIL PREDIKSI TERTINGGI
+    let highestPrediction = prediction[0];
+
+    for (let i = 1; i < prediction.length; i++) {
+
+        if (
+            prediction[i].probability >
+            highestPrediction.probability
+        ) {
+
+            highestPrediction = prediction[i];
+        }
+    }
+
+    // NAMA CLASS
+    const className =
+    highestPrediction.className;
+
+    // AKURASI
+    const probability =
+    (highestPrediction.probability * 100)
+    .toFixed(2);
+
+    // TAMPILKAN DETEKSI
+    labelContainer.innerHTML =
+    `
+    Outfit Terdeteksi:
+    <br><br>
+
+    <b>${className}</b>
+
+    <br><br>
+
+    Akurasi:
+    ${probability}%
+    `;
+
+    //
+    // REKOMENDASI OUTFIT
+    //
+
+    let hasil = "";
+
+    // =======================
+    // KAOS HITAM
+    // =======================
+
+    if(className === "Kaos Hitam"){
+
+        hasil =
+        `
+        <div class="match">
+
+        MATCH ✅
+
+        <br><br>
+
+        Rekomendasi Outfit:
+        <br><br>
+
+        👖 Jeans Biru + Sneakers Putih
+        <br>
+
+        👖 Cargo Cream + Converse Hitam
+        <br>
+
+        👖 Celana Putih + Air Force 1
+        <br>
+
+        👖 Loose Pants Abu + Vans Old Skool
+        <br>
+
+        🧥 Flannel Merah + Jeans Hitam
+
+        </div>
+        `;
+    }
+
+    // =======================
+    // KAOS PUTIH
+    // =======================
+
+    else if(className === "Kaos Putih"){
+
+        hasil =
+        `
+        <div class="match">
+
+        MATCH ✅
+
+        <br><br>
+
+        Rekomendasi Outfit:
+        <br><br>
+
+        👖 Jeans Hitam + Sneakers Putih
+        <br>
+
+        👖 Cargo Army + Nike Dunk
+        <br>
+
+        👖 Chino Cream + Loafers
+        <br>
+
+        🧥 Jaket Denim + Vans
+        <br>
+
+        👖 Short Pants Beige + Converse
+
+        </div>
+        `;
+    }
+
+    // =======================
+    // HOODIE
+    // =======================
+
+    else if(className === "Hoodie"){
+
+        hasil =
+        `
+        <div class="match">
+
+        MATCH ✅
+
+        <br><br>
+
+        Rekomendasi Outfit:
+        <br><br>
+
+        👖 Jogger Hitam + Sneakers Casual
+        <br>
+
+        👖 Cargo Pants + New Balance
+        <br>
+
+        👖 Jeans Oversize + Converse
+        <br>
+
+        🧢 Beanie + Cargo Cream
+        <br>
+
+        👖 Short Pants + Nike Air Max
+
+        </div>
+        `;
+    }
+
+    // =======================
+    // KEMEJA
+    // =======================
+
+    else if(className === "Kemeja"){
+
+        hasil =
+        `
+        <div class="match">
+
+        MATCH ✅
+
+        <br><br>
+
+        Rekomendasi Outfit:
+        <br><br>
+
+        👖 Chino Cream + Sepatu Formal
+        <br>
+
+        👖 Celana Hitam Slimfit + Loafers
+        <br>
+
+        ⌚ Jam Tangan Silver + Pantofel
+        <br>
+
+        👖 Jeans Gelap + Chelsea Boots
+        <br>
+
+        🧥 Blazer Hitam + Celana Bahan
+
+        </div>
+        `;
+    }
+
+    // =======================
+    // JAKET
+    // =======================
+
+    else if(className === "Jaket"){
+
+        hasil =
+        `
+        <div class="match">
+
+        MATCH ✅
+
+        <br><br>
+
+        Rekomendasi Outfit:
+        <br><br>
+
+        👕 Kaos Putih + Jeans Hitam
+        <br>
+
+        👖 Cargo Pants + Air Force 1
+        <br>
+
+        👖 Loose Pants Abu + Converse
+        <br>
+
+        🧢 Beanie Hitam + Sneakers Putih
+        <br>
+
+        👖 Jeans Biru Oversize + Vans
+
+        </div>
+        `;
+    }
+
+    // =======================
+    // TIDAK TERDETEKSI
+    // =======================
+
+    else{
+
+        hasil =
+        `
+        <div class="nomatch">
+
+        Outfit Tidak Dikenali ❌
+
+        </div>
+        `;
+    }
+
+    // TAMPILKAN HASIL
+    document.getElementById("hasil")
+    .innerHTML = hasil;
+}
+
+</script>
+
+</body>
+</html>
